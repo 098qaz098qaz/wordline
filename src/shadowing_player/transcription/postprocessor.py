@@ -136,12 +136,18 @@ def postprocess_segments(
     minimum_ms: int = 1_000,
     maximum_ms: int = 8_000,
 ) -> list[Sentence]:
-    split: list[TranscriptSegment] = []
-    for segment in segments:
-        if segment.text.strip() and segment.end_ms > segment.start_ms:
-            split.extend(_split_long(segment, maximum_ms))
-    merged = _merge_short(split, minimum_ms)
+    merged = prepare_segments(segments, minimum_ms, maximum_ms)
     return [
         Sentence(index, item.start_ms, item.end_ms, item.text.strip())
         for index, item in enumerate(merged)
     ]
+
+
+def prepare_segments(
+    segments: list[TranscriptSegment], minimum_ms: int, maximum_ms: int
+) -> list[TranscriptSegment]:
+    split: list[TranscriptSegment] = []
+    for segment in segments:
+        if segment.text.strip() and segment.end_ms > segment.start_ms:
+            split.extend(_split_long(segment, maximum_ms))
+    return _merge_short(split, minimum_ms)

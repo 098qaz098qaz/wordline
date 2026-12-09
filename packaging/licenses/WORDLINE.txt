@@ -1,0 +1,26 @@
+Wordline is based on Lidashi1025/shadowing-player (MIT), commit f21c0c6.
+The upstream license is included in licenses/upstream/LICENSE.
+https://github.com/Lidashi1025/shadowing-player
+
+Speech recognition
+  faster-whisper (MIT) — https://github.com/SYSTRAN/faster-whisper
+  Whisper base.en weights (MIT) — https://github.com/openai/whisper
+  Model conversion (MIT) — https://huggingface.co/Systran/faster-whisper-base.en
+  CTranslate2 (MIT) — https://github.com/OpenNMT/CTranslate2
+  ONNX Runtime (MIT) — https://github.com/microsoft/onnxruntime
+  Silero VAD (MIT) — https://github.com/snakers4/silero-vad
+
+Playback
+  Qt for Python / Qt Multimedia — https://www.qt.io/qt-for-python
+  PyAV (BSD-3-Clause) — https://github.com/PyAV-Org/PyAV
+  FFmpeg libraries — https://ffmpeg.org/download.html
+
+Chinese subtitles
+  Argos English to Chinese v1.9, based on OPUS-MT by Jörg Tiedemann and
+  Santhosh Thottingal, CC BY 4.0. Model attribution accompanies the weights.
+  https://github.com/argosopentech/argospm-index
+  https://aclanthology.org/2020.eamt-1.61/
+  https://creativecommons.org/licenses/by/4.0/
+  SentencePiece (Apache-2.0) — https://github.com/google/sentencepiece
+
+See the respective upstream package license terms for these components.

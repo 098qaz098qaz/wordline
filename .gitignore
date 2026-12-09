@@ -12,6 +12,7 @@ models/
 *.wav
 *.mp3
 *.mp4
+!tests/fixtures/wordline-sample.mp4
 *.mkv
 *.sqlite
 settings.json

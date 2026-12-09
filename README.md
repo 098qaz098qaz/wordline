@@ -1,3 +1,32 @@
+# 逐词 · 英语跟读
+
+Windows x64 客户端。按下方说明构建 `dist/Wordline.exe`，打开后点击「导入视频」或拖入本地视频即可开始。英文识别和简体中文翻译均在本机运行。
+
+- 当前段用底色和边线标记，英文读到的词单独高亮。左键单词从该词起点继续播放，点击卡片时间或播放图标可只播放这一段。
+- 中文翻译显示在英文下方。取消「显示中文」可进入纯英文阅读，选择会自动保存。
+- 右键单词直接加入生词本。生词保留原句、素材和时间点，重复收藏同一拼写时合并。
+- 倍速可以拖动，也可以直接输入，范围为 `0.250×–3.000×`。
+- 导入的多个视频会加入本地播放列表，可调整顺序、移除条目和切换自动播放下一项。
+- 点击字幕卡片右上角的书签图标，标记该段起点。右键时间轴可以标记任意位置，时间轴旁的按钮可标记当前播放位置。「书签」页里可以回跳和移除本视频的书签。
+- 英文段落、词级时间戳及中文译文会自动缓存。重新导入同一内容时可复用缓存，书签也会跟随文件内容。缓存、书签、播放列表和生词本存放在 `%LOCALAPPDATA%\Wordline\study.sqlite3`。
+
+### 源码运行和打包
+
+在 Windows x64 上使用 Python 3.12 创建虚拟环境。
+
+~~~powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\packaging\build_wordline.ps1
+.\.venv\Scripts\python.exe -m shadowing_player.studio.launch
+~~~
+
+构建脚本会下载并校验 Whisper 和 Argos 模型，输出单文件 `dist\Wordline.exe`。已打包的程序自带模型。字幕文字、词语边界及译文均由模型生成。
+
+本客户端以 MIT 许可的 Shadowing Player 为基础，复用了语音识别和分段链路。Windows 客户端使用 PySide6、Qt Multimedia 和 SQLite。[上游仓库](https://github.com/Lidashi1025/shadowing-player)
+
+---
+
 # Shadowing Player · 儿童影子跟读播放器
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

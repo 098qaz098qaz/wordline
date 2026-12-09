@@ -77,6 +77,26 @@ class TranscriptionService:
             phase("completed")
             return existing
 
+        transcript = self.recognize(video_path, progress, phase, cancelled)
+        phase("postprocessing")
+        sentences = postprocess_segments(transcript)
+        if cancelled():
+            raise TranscriptionCancelled()
+        write_srt_atomic(output, sentences)
+        progress(100)
+        phase("completed")
+        return output
+
+    def recognize(
+        self,
+        video_path: Path,
+        progress: Callable[[int], None],
+        phase: Callable[[str], None],
+        cancelled: Callable[[], bool],
+    ) -> list[TranscriptSegment]:
+        """Return the recognizer's words before adapting the transcript to an output format."""
+        if cancelled():
+            raise TranscriptionCancelled()
         available = getattr(self.model_manager, "is_available", lambda: False)()
         phase("loading_model" if available else "downloading_model")
         model_path = self.model_manager.ensure_model()
@@ -126,14 +146,7 @@ class TranscriptionService:
 
         if cancelled():
             raise TranscriptionCancelled()
-        phase("postprocessing")
-        sentences = postprocess_segments(transcript)
-        if cancelled():
-            raise TranscriptionCancelled()
-        write_srt_atomic(output, sentences)
-        progress(100)
-        phase("completed")
-        return output
+        return transcript
 
     def _promote_fallback_cache(self, output: Path) -> Path | None:
         for directory in self.fallback_cache_dirs:

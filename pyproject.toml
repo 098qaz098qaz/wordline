@@ -26,6 +26,8 @@ dependencies = [
     "python-mpv==1.0.8",
     "pysubs2==1.8.1",
     "faster-whisper==1.2.1",
+    "av==16.1.0",
+    "sentencepiece==0.2.1",
 ]
 
 [project.urls]
@@ -43,6 +45,7 @@ dev = [
 
 [project.scripts]
 shadowing-player = "shadowing_player.app:main"
+wordline = "shadowing_player.studio.launch:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
