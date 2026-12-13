@@ -4,8 +4,8 @@ https://github.com/Lidashi1025/shadowing-player
 
 Speech recognition
   faster-whisper (MIT) — https://github.com/SYSTRAN/faster-whisper
-  Whisper base.en weights (MIT) — https://github.com/openai/whisper
-  Model conversion (MIT) — https://huggingface.co/Systran/faster-whisper-base.en
+  Whisper small multilingual weights (MIT) — https://github.com/openai/whisper
+  Model conversion (MIT) — https://huggingface.co/Systran/faster-whisper-small
   CTranslate2 (MIT) — https://github.com/OpenNMT/CTranslate2
   ONNX Runtime (MIT) — https://github.com/microsoft/onnxruntime
   Silero VAD (MIT) — https://github.com/snakers4/silero-vad
@@ -22,5 +22,17 @@ Chinese subtitles
   https://aclanthology.org/2020.eamt-1.61/
   https://creativecommons.org/licenses/by/4.0/
   SentencePiece (Apache-2.0) — https://github.com/google/sentencepiece
+
+English speech synthesis
+  Kokoro-82M v1.0 weights (Apache-2.0) — https://huggingface.co/hexgrad/Kokoro-82M
+  ONNX export and voice embeddings — https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped
+  phonemizer (GPL-3.0-or-later) — https://github.com/bootphon/phonemizer
+  eSpeak NG (GPL-3.0-or-later) — https://github.com/espeak-ng/espeak-ng
+  espeakng-loader Windows build — https://github.com/thewh1teagle/espeakng-loader/tree/v0.2.4
+
+Text handling
+  OpenCC dictionaries and Python implementation — https://github.com/yichen0831/opencc-python
+  pypinyin (MIT) — https://github.com/mozillazg/python-pinyin
+  pypdf (BSD-3-Clause) — https://github.com/py-pdf/pypdf
 
 See the respective upstream package license terms for these components.

@@ -32,6 +32,7 @@ def _model(name: str) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description="逐词 · 英语跟读")
     parser.add_argument("video", type=Path, nargs="?")
+    parser.add_argument("--play", action="store_true", help="打开媒体并立即播放")
     args = parser.parse_args()
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ.setdefault("QT_MEDIA_BACKEND", "ffmpeg")
@@ -49,7 +50,7 @@ def main() -> int:
         window = StudioWindow(library, _model(MODEL_NAME), _model(TRANSLATION_MODEL))
         window.show()
         if args.video is not None:
-            QTimer.singleShot(0, lambda: window.import_media([args.video]))
+            QTimer.singleShot(0, lambda: window.import_media([args.video], autoplay=args.play))
         return application.exec()
     except Exception as exc:
         logging.exception("Wordline could not start")

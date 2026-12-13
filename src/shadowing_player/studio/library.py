@@ -13,8 +13,8 @@ from shadowing_player.transcription.postprocessor import TranscriptSegment, Tran
 from shadowing_player.transcription.service import TranscriptionCancelled
 
 
-CACHE_VERSION = "base.en-words-1"
-TRANSLATION_VERSION = "argos-en-zh-1.9"
+CACHE_VERSION = "small-multilingual-words-3"
+TRANSLATION_VERSION = f"{CACHE_VERSION}:reading-2:argos-en-zh-1.9"
 
 
 def media_fingerprint(path: Path, cancelled=lambda: False) -> str:
@@ -77,6 +77,14 @@ class VocabularyEntry:
 class Bookmark:
     position_ms: int
     title: str
+    category: str = ""
+
+
+@dataclass(frozen=True)
+class Playlist:
+    id: int
+    name: str
+    category: str
 
 
 def vocabulary_word(text: str) -> str:
@@ -120,12 +128,36 @@ class StudyLibrary:
                     path TEXT PRIMARY KEY COLLATE NOCASE,
                     sort_order INTEGER NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS media_lists (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL COLLATE NOCASE,
+                    category TEXT NOT NULL COLLATE NOCASE,
+                    UNIQUE (name, category)
+                );
+                CREATE TABLE IF NOT EXISTS media_list_items (
+                    list_id INTEGER NOT NULL REFERENCES media_lists(id) ON DELETE CASCADE,
+                    path TEXT NOT NULL COLLATE NOCASE,
+                    sort_order INTEGER NOT NULL,
+                    PRIMARY KEY (list_id, path)
+                );
                 CREATE TABLE IF NOT EXISTS preferences (name TEXT PRIMARY KEY, value TEXT NOT NULL);
             """)
+            database.execute("BEGIN IMMEDIATE")
+            if "category" not in {row[1] for row in database.execute("PRAGMA table_info(bookmarks)")}:
+                database.execute("ALTER TABLE bookmarks ADD COLUMN category TEXT NOT NULL DEFAULT ''")
+            if not database.execute("SELECT 1 FROM preferences WHERE name = 'playlist_migrated'").fetchone():
+                default_id = database.execute(
+                    "INSERT INTO media_lists(name, category) VALUES ('默认列表', '')"
+                ).lastrowid
+                database.execute(
+                    "INSERT INTO media_list_items SELECT ?, path, sort_order FROM playlist", (default_id,)
+                )
+                database.execute("INSERT INTO preferences VALUES ('playlist_migrated', '1')")
 
     @contextmanager
     def connection(self):
         database = sqlite3.connect(self.path, timeout=5)
+        database.execute("PRAGMA foreign_keys = ON")
         try:
             with database:
                 yield database
@@ -178,7 +210,7 @@ class StudyLibrary:
     def bookmarks(self, fingerprint: str) -> list[Bookmark]:
         with self.connection() as database:
             rows = database.execute(
-                "SELECT position_ms, title FROM bookmarks WHERE fingerprint = ? ORDER BY position_ms",
+                "SELECT position_ms, title, category FROM bookmarks WHERE fingerprint = ? ORDER BY position_ms",
                 (fingerprint,),
             ).fetchall()
         return [Bookmark(*row) for row in rows]
@@ -192,39 +224,90 @@ class StudyLibrary:
             if removed:
                 return False
             database.execute(
-                "INSERT INTO bookmarks VALUES (?, ?, ?)",
-                (fingerprint, bookmark.position_ms, bookmark.title),
+                "INSERT INTO bookmarks (fingerprint, position_ms, title, category) VALUES (?, ?, ?, ?)",
+                (fingerprint, bookmark.position_ms, bookmark.title, bookmark.category),
             )
         return True
 
-    def playlist(self) -> list[Path]:
+    def rename_bookmark(self, fingerprint: str, position_ms: int, title: str) -> None:
         with self.connection() as database:
-            rows = database.execute("SELECT path FROM playlist ORDER BY sort_order").fetchall()
-        return [Path(row[0]) for row in rows]
-
-    def add_to_playlist(self, paths: list[Path]) -> None:
-        with self.connection() as database:
-            database.execute("BEGIN IMMEDIATE")
-            start = database.execute("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM playlist").fetchone()[0]
-            database.executemany(
-                "INSERT OR IGNORE INTO playlist VALUES (?, ?)",
-                ((str(path), start + index) for index, path in enumerate(paths)),
+            database.execute(
+                "UPDATE bookmarks SET title = ? WHERE fingerprint = ? AND position_ms = ?",
+                (title.strip(), fingerprint, position_ms),
             )
 
-    def remove_from_playlist(self, path: Path) -> None:
+    def edit_bookmark(self, fingerprint: str, bookmark: Bookmark) -> None:
         with self.connection() as database:
-            database.execute("DELETE FROM playlist WHERE path = ?", (str(path),))
+            database.execute(
+                "UPDATE bookmarks SET title = ?, category = ? WHERE fingerprint = ? AND position_ms = ?",
+                (bookmark.title, bookmark.category, fingerprint, bookmark.position_ms),
+            )
 
-    def move_playlist_item(self, path: Path, direction: int) -> None:
+    def playlists(self) -> list[Playlist]:
+        with self.connection() as database:
+            return [
+                Playlist(*row) for row in database.execute(
+                    "SELECT id, name, category FROM media_lists ORDER BY category, name, id"
+                )
+            ]
+
+    def save_playlist(self, name: str, category: str, playlist_id: int | None = None) -> int:
+        with self.connection() as database:
+            if playlist_id is None:
+                return database.execute(
+                    "INSERT INTO media_lists(name, category) VALUES (?, ?)",
+                    (name.strip(), category.strip()),
+                ).lastrowid
+            database.execute(
+                "UPDATE media_lists SET name = ?, category = ? WHERE id = ?",
+                (name.strip(), category.strip(), playlist_id),
+            )
+            return playlist_id
+
+    def delete_playlist(self, playlist_id: int) -> None:
         with self.connection() as database:
             database.execute("BEGIN IMMEDIATE")
-            rows = database.execute("SELECT path, sort_order FROM playlist ORDER BY sort_order").fetchall()
-            for index, (name, order) in enumerate(rows):
-                if Path(name) == path and 0 <= index + direction < len(rows):
-                    neighbor, neighbor_order = rows[index + direction]
-                    database.executemany("UPDATE playlist SET sort_order = ? WHERE path = ?",
-                                         ((neighbor_order, name), (order, neighbor)))
-                    break
+            database.execute("DELETE FROM media_lists WHERE id = ?", (playlist_id,))
+            if not database.execute("SELECT 1 FROM media_lists LIMIT 1").fetchone():
+                database.execute("INSERT INTO media_lists(name, category) VALUES ('默认列表', '')")
+
+    def playlist(self, playlist_id: int) -> list[Path]:
+        with self.connection() as database:
+            rows = database.execute(
+                "SELECT path FROM media_list_items WHERE list_id = ? ORDER BY sort_order",
+                (playlist_id,),
+            ).fetchall()
+        return [Path(row[0]) for row in rows]
+
+    def add_to_playlist(self, playlist_id: int, paths: list[Path]) -> None:
+        with self.connection() as database:
+            database.execute("BEGIN IMMEDIATE")
+            start = database.execute(
+                "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM media_list_items WHERE list_id = ?",
+                (playlist_id,),
+            ).fetchone()[0]
+            database.executemany(
+                "INSERT OR IGNORE INTO media_list_items VALUES (?, ?, ?)",
+                ((playlist_id, str(path), start + index) for index, path in enumerate(paths)),
+            )
+
+    def remove_from_playlist(self, playlist_id: int, path: Path) -> None:
+        with self.connection() as database:
+            database.execute("DELETE FROM media_list_items WHERE list_id = ? AND path = ?",
+                             (playlist_id, str(path)))
+
+    def reorder_playlist(self, playlist_id: int, paths: list[Path]) -> None:
+        with self.connection() as database:
+            database.execute("BEGIN IMMEDIATE")
+            current = database.execute(
+                "SELECT path FROM media_list_items WHERE list_id = ?", (playlist_id,)
+            ).fetchall()
+            if len(paths) != len(current) or set(paths) != {Path(row[0]) for row in current}:
+                raise ValueError("列表内容已变更，请重试。")
+            database.executemany(
+                "UPDATE media_list_items SET sort_order = ? WHERE list_id = ? AND path = ?",
+                ((index, playlist_id, str(path)) for index, path in enumerate(paths)),
+            )
 
     def preference(self, name: str, default: str) -> str:
         with self.connection() as database:

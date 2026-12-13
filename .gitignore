@@ -15,4 +15,8 @@ models/
 !tests/fixtures/wordline-sample.mp4
 *.mkv
 *.sqlite
+*.sqlite3
+*.sqlite3-*
+*.sqlite-*
+.ruff_cache/
 settings.json

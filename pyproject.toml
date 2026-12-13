@@ -28,6 +28,11 @@ dependencies = [
     "faster-whisper==1.2.1",
     "av==16.1.0",
     "sentencepiece==0.2.1",
+    "pypdf==7.1.0",
+    "opencc-python-reimplemented==0.1.7",
+    "pypinyin==0.55.0",
+    "espeakng-loader==0.2.4",
+    "phonemizer==3.6.0",
 ]
 
 [project.urls]

@@ -3,7 +3,7 @@ from __future__ import annotations
 import shutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from shadowing_player.transcription.model_manager import ModelManager
 from shadowing_player.transcription.postprocessor import (
@@ -13,6 +13,10 @@ from shadowing_player.transcription.postprocessor import (
 )
 from shadowing_player.transcription.srt_cache import write_srt_atomic
 from shadowing_player.transcription.video_hash import quick_video_hash
+
+
+if TYPE_CHECKING:
+    from numpy import ndarray
 
 
 class TranscriptionCancelled(RuntimeError):
@@ -93,6 +97,9 @@ class TranscriptionService:
         progress: Callable[[int], None],
         phase: Callable[[str], None],
         cancelled: Callable[[], bool],
+        *,
+        audio: ndarray | None = None,
+        decoder_options: dict[str, Any] | None = None,
     ) -> list[TranscriptSegment]:
         """Return the recognizer's words before adapting the transcript to an output format."""
         if cancelled():
@@ -118,7 +125,9 @@ class TranscriptionService:
         }
         if self.language != "auto":
             transcribe_kwargs["language"] = self.language
-        segments, info = model.transcribe(str(video_path), **transcribe_kwargs)
+        if decoder_options is not None:
+            transcribe_kwargs.update(decoder_options)
+        segments, info = model.transcribe(str(video_path) if audio is None else audio, **transcribe_kwargs)
         duration = max(0.001, float(getattr(info, "duration", 0.0) or 0.0))
         transcript: list[TranscriptSegment] = []
         for segment in segments:
